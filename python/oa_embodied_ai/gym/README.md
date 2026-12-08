@@ -220,3 +220,4 @@ pytest python/tests -k gym
 The MuJoCo backend tests run when MuJoCo is installed (`pip install -e "python[test,mujoco]"`; only 4.0.1 is accepted) and the scene is built in the upperbody-sw checkout, found next to this
 repository or through `OA_UPPERBODY_SW`. `tools/check_mujoco_temp.py` (also needs Pillow) renders the cameras, measures joint-limit
 overshoot and runs the blind control. `tools/check_expert.py` runs the expert and reports success, clearance and joint ranges.
+`tools/expert_table.py` writes the expert's success table, with a replay and a hold-still control and a manifest.
