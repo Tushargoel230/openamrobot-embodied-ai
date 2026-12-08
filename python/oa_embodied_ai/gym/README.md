@@ -18,6 +18,7 @@ The rows follow the order of a run. Run the tests after any change.
 | `cameras.yaml` | Says which simulator camera feeds which policy input, so a left/right mix-up is caught (by name here, by image in `conformance.py`) | **Load:** the backend stops if a field of view differs from the model. **Each step:** it renders the four images under the policy's names | Record and train again | Stand-in: values from the model, not calibration; the wrist cameras do not see the product yet |
 | `scenarios/*.json` | Every policy is tested on the same episodes | **Reset:** the backend puts each body in a row's `objects` at its pose (v2 rows hold only the product, as `object_pose`) | Never edit: write a new version with `tools/write_scenarios.py` | v2: 1,500 train (AG04 needs 1,000 accepted episodes), 50 val, 100 test. Don't use v1: its start ranges were so small that a fixed arm path passed the gate |
 | `tasks/<name>/task.yaml` | One set of rules for the expert and the trained policy, per task, loaded by name (`load_task("grocery-pick-lift")`). Its `instruction` is the task as one sentence: the policy gets it, and datasets record it (C9) | **Before any run:** its start ranges are used to write the scenario files. **Each step:** `task.py` ends the episode on success (held 3 cm up for 1 s, touching only the hand), a prohibited collision or a joint-limit violation; the time limit is 20 s | Rules: evaluate again. Start ranges: write new scenario files, or nothing changes | Rules proposed; start ranges are a stand-in (estimated) |
+| `expert.yaml` | Settings of the scripted expert: via pose, grasp height, timing, joint limits | **First step:** the expert plans its path with them | Run `tools/check_expert.py`, then record again | Tuned on the single-hull fingers; re-check after ub #111. The 3 degree margin on joints 2 and 6 is a placeholder, not measured (source in the file) |
 | `gate.yaml` | The pass mark is set before the result is known | **After all episodes:** `gate.py` gives PASS, FAIL or INCOMPLETE. It needs every test scenario exactly once: 100 episodes, at least 80 % success, no prohibited collision, no joint-limit violation | Judge the results again | From the Gym spec (`09_VIRTUAL_AI_GYM.md`) |
 | `conventions.yaml` | One set of units, quaternion order and frames for every simulator | **Not a switch:** it is a written rule, and each backend converts its own values to match | Change the code as well; editing the file converts nothing | Fixed |
 
@@ -141,6 +142,8 @@ Whichever one the core copied, the others would still need an adapter. So the co
   next to the task's success checks, a Gymnasium-style adapter (`terminated` for success or failure, `truncated` for the time
   limit) and many environments at once, best on a GPU backend such as Isaac Lab or MJX.
 - The start region is what the left arm can reach without the lift, not the whole tote.
+- The scripted expert uses the left arm only and reads the true product pose. It plans once and does not react if the product
+  moves.
 
 ### Reading results
 
@@ -165,7 +168,7 @@ Whichever one the core copied, the others would still need an adapter. So the co
 
 ### Not built yet
 
-- The scripted expert (AG03, PR #16), the evaluator, the LeRobot exporter and the `lerobot-eval` wrapper.
+- The evaluator, the LeRobot exporter and the `lerobot-eval` wrapper.
 - Moving the grasp and lift checks out of `task.py` into a task module of their own, and a gate per task.
 
 ## Reference
@@ -182,10 +185,12 @@ Whichever one the core copied, the others would still need an adapter. So the co
 | `gate.py` | The evaluation gate and its verdict: PASS, FAIL or INCOMPLETE |
 | `manifest.py` | Run manifest, including the list of stand-ins in use |
 | `rollout.py` | One episode of a policy on a backend; ends at success, failure or the time limit |
+| `expert.py` | Scripted expert (RC2-AG03). No simulator imports: the inverse kinematics is passed in |
 | `recording.py` | What a recorded step may contain (never `privileged`) |
 | `conformance.py` | Checks every backend must pass |
 | `fake.py` | In-memory backend for tests, no simulator |
 | `backends/mujoco_temp.py` | Temporary MuJoCo backend, until AG02 replaces it |
+| `backends/mujoco_ik.py` | Inverse kinematics of one arm on a MuJoCo model, for the expert |
 
 ### Conventions
 
@@ -214,4 +219,4 @@ pytest python/tests -k gym
 
 The MuJoCo backend tests run when MuJoCo is installed (`pip install -e "python[test,mujoco]"`; only 4.0.1 is accepted) and the scene is built in the upperbody-sw checkout, found next to this
 repository or through `OA_UPPERBODY_SW`. `tools/check_mujoco_temp.py` (also needs Pillow) renders the cameras, measures joint-limit
-overshoot and runs the blind control.
+overshoot and runs the blind control. `tools/check_expert.py` runs the expert and reports success, clearance and joint ranges.
