@@ -95,7 +95,7 @@ shares apart from what is specific to one:
 | Robot and scene | `joint_layout.yaml`, `cameras.yaml`, `conventions.yaml`; `scene.yaml` for any task in the grocery scene | — |
 | Episodes | Scenario file format, seed ranges | `scenarios/grocery-pick-lift-*.json`; start ranges in its `task.yaml` |
 | Backend checks | Shapes, timing, placement of every scenario body, repeatability (`conformance.py`) | `task.reset_problems`: the object rests on the environment at reset; the shelf collision probe (optional, in `task.yaml`) |
-| Demonstrations | `Policy` | The scripted expert (AG03, PR #16) |
+| Demonstrations | `Policy` | `expert.py`, `expert.yaml` |
 
 - **A new task:** its own folder `config/tasks/<name>/` and scenario files, its own success checks and its own expert. The simulator
   interface and the backends do not change.
